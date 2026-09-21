@@ -1,0 +1,15 @@
+OtoHUD Store Catalog — License
+
+Copyright (c) animtools. All rights reserved.
+
+このリポジトリは OtoHUD アプリ内ストアの商品一覧（catalog.json と掲載画像）を
+GitHub Pages で配信するためのものです。掲載内容・画像は animtools の著作物です。
+無断での転載・再配布を禁止します。
+
+This repository serves the product listing (catalog.json and store images) for the
+OtoHUD in-app store via GitHub Pages. The listings and images are works of animtools.
+Reproduction and redistribution without permission are prohibited.
+
+商品そのもの（OtoPack）の利用条件は、各パックに同梱の LICENSE / NOTICE によります。
+The terms for the products themselves (OtoPacks) are in the LICENSE / NOTICE shipped
+with each pack.
