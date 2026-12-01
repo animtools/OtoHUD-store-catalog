@@ -1,31 +1,72 @@
 {
-  "version": 1,
-  "updated_at": "2026-09-21T08:25:52Z",
+  "schema": 2,
+  "updated_at": "2026-12-01T20:05:10Z",
   "items": [
     {
-      "id": "com.otohud.retrok_mekakey",
-      "displayName": "レトロメカキー（OtoHUD用）",
-      "description": "レトロなメカニカルキーボード風UIのキー/クリック音（ドライ、タクタイル、ビンテージ感）を収録したOtoHUD公式SEパック。",
-      "category": "sfx",
-      "tags": [
-        "se",
-        "otohud",
-        "公式",
-        "レトロ",
-        "メカニカル",
-        "キーボード",
-        "クリック音",
-        "タクタイル",
-        "ASMR"
+      "id": "com.otohud.holographic_neon",
+      "kind": "sound_pack",
+      "min_app_version": "0.1.0",
+      "version": "1.0.0",
+      "name": "近未来ホログラム",
+      "summary": "空気を含んだ、短いデジタルの音",
+      "thumbnail": "https://store.animtools.dev/otohud/store/com.otohud.holographic_neon-catalog.png",
+      "price": {
+        "kind": "free"
+      },
+      "files": [
+        {
+          "type": "otopack",
+          "url": "https://github.com/animtools/OtoHUD/releases/download/v0.1.0/com.otohud.holographic_neon-1.0.0.otopack",
+          "sha256": "19417e875cfe7b17674f521c6084198f331b297e7581a71c29de927536ff46e4",
+          "size": 3381084
+        }
       ],
-      "thumbnailUrl": "https://animtools.github.io/OtoHUD-store-catalog/store/official-sfx-retrok-mekakey-v1-cover.png",
-      "thumbnailEmoji": "⌨️",
-      "price": 0,
-      "currency": "JPY",
-      "purchaseUrl": "https://shinosuke.booth.pm/items/8105897",
-      "is_premium_included": false,
-      "published_at": "2026-03-20T09:39:19Z",
-      "version": "1.0.0"
+      "purchase_url": null,
+      "published_at": "2026-12-02T00:00:00Z"
+    },
+    {
+      "id": "com.otohud.snappy_tactile",
+      "kind": "sound_pack",
+      "min_app_version": "0.1.0",
+      "version": "1.0.0",
+      "name": "瞬発タクタイル",
+      "summary": "乾いて歯切れのよい、手応えのクリック音",
+      "thumbnail": "https://store.animtools.dev/otohud/store/com.otohud.snappy_tactile-catalog.png",
+      "price": {
+        "kind": "free"
+      },
+      "files": [
+        {
+          "type": "otopack",
+          "url": "https://github.com/animtools/OtoHUD/releases/download/v0.1.0/com.otohud.snappy_tactile-1.0.0.otopack",
+          "sha256": "49870790a560f694be87877425027a41e65b88c10679d60cd2b2c1d5df8dc65a",
+          "size": 2566605
+        }
+      ],
+      "purchase_url": null,
+      "published_at": "2026-12-02T00:00:00Z"
+    },
+    {
+      "id": "com.otohud.wood_bamboo",
+      "kind": "sound_pack",
+      "min_app_version": "0.1.0",
+      "version": "1.0.0",
+      "name": "木と竹",
+      "summary": "竹と木を軽く打つ、やわらかな音",
+      "thumbnail": "https://store.animtools.dev/otohud/store/com.otohud.wood_bamboo-catalog.png",
+      "price": {
+        "kind": "free"
+      },
+      "files": [
+        {
+          "type": "otopack",
+          "url": "https://github.com/animtools/OtoHUD/releases/download/v0.1.0/com.otohud.wood_bamboo-1.0.0.otopack",
+          "sha256": "6b8f83338291dd94f289ee8cc8d9da3d9a057c1b0809ee136df79820a425cec1",
+          "size": 3943445
+        }
+      ],
+      "purchase_url": null,
+      "published_at": "2026-12-02T00:00:00Z"
     }
   ]
 }
