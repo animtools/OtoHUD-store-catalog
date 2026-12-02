@@ -6,6 +6,7 @@
  *   node scripts/build-catalog.mjs --ledger <台帳 ledger.json> --packs <署名つきの .otopack の焼き上がり> \
  *        --release-tag <配布のリポの Releases のタグ> --out <出力の先> [--out <出力の先2>] [--published-at 2026-12-10T00:00:00Z]
  *   …同じ引数に --check   # 書かずに、出力の先がいま作る物と同じかだけを見る（違えば終了 1）
+ *   …同じ引数に --files-out <フォルダ>   # 無料のパックのファイルの写しを <フォルダ>/packs/ に置く（OtoHUD の票 T37。下の「写し」）
  *
  * 台帳と焼き上がりは、環境 OTOHUD_LEDGER・OTOHUD_PACKS でも渡せる。渡されなければ止まる（手元のパスは書かない）。
  *
@@ -17,6 +18,12 @@
  *   （`https://github.com/animtools/OtoHUD/releases/download/<タグ>/<ファイル名>`）。Releases に置くのは開発者の公開のクリック。
  *   ハッシュと大きさは、焼き上がりの実物から取り、台帳のハッシュと照らす（合わなければ止まる）。
  * - 出力の先の `store/` に道具が作っていない物がある・出力の先に .otopack がある → 止まる（消さない）。
+ * - 写し（`--files-out`。渡さなければ、いままでと同じで、パックのファイルはどこにも置かない）:
+ *   アプリが無料のパックをアプリの中で落とす所（`https://store.animtools.dev/otohud/packs/<ファイル名>`）に置く物。サイトの置き場のフォルダを渡す。
+ *   **控えの置き場（公開のリポ）には渡さない**（公開のリポにパックのファイルを置かない）。
+ *   写すのは、カタログの `files[]` に載る物（＝無料の物）だけ。**有料の物は、どんな引数でも写さない。**
+ *   写した後に、写しの SHA-256 と大きさを、カタログの値と照らす（合わなければ止まる）。`--check` は、写しがあって合っている事も見る。
+ *   `<フォルダ>/packs/` に、いま写す物でない物がある → 止まる（消さない）。
  * - 文（name・summary）は手で写さない: 台帳の「表示名」「ひとこと」。
  * - published_at は `--published-at` があればそれ、無ければ1つ目の出力の先のいまのカタログの同じ id の値、それも無ければいまの時刻。
  *   updated_at は、品物が前と同じなら前の値のまま（作り直すたびに差が出ないように）。
@@ -40,7 +47,7 @@ const PAID = '有料'
 const KIND_OF = { se: 'sound_pack', voice: 'sound_pack', ambience: 'sound_pack' }
 
 function parseArgs(argv) {
-  const o = { ledger: process.env.OTOHUD_LEDGER || null, packs: process.env.OTOHUD_PACKS || null, out: [], tag: null, check: false, publishedAt: null, now: isoSeconds(new Date()) }
+  const o = { ledger: process.env.OTOHUD_LEDGER || null, packs: process.env.OTOHUD_PACKS || null, out: [], filesOut: null, tag: null, check: false, publishedAt: null, now: isoSeconds(new Date()) }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
     const next = () => {
@@ -52,6 +59,10 @@ function parseArgs(argv) {
     else if (a === '--packs') o.packs = next()
     else if (a === '--out') o.out.push(path.resolve(next()))
     else if (a === '--release-tag') o.tag = next()
+    else if (a === '--files-out') {
+      if (o.filesOut) throw new Error('--files-out is given twice')
+      o.filesOut = path.resolve(next())
+    }
     else if (a === '--published-at') {
       const d = new Date(next())
       if (Number.isNaN(d.getTime())) throw new Error('--published-at: not a date')
@@ -249,8 +260,24 @@ function planItem(row, o) {
   return { item, imgName, imgBytes: encodePng(img), imgSize: `${img.w}x${img.h}`, packFile, packName }
 }
 
-/** 出力の先に、道具が作っていない物・パックのファイルが無いか（消さない） */
-function strangers(outDir, imgNames) {
+/** 写しの先の `packs/` に、いま写す物でない物が無いか（消さない） */
+function packStrangers(filesOut, packNames) {
+  const dir = path.join(filesOut, 'packs')
+  if (!fs.existsSync(dir)) return []
+  return fs.readdirSync(dir).filter((f) => !packNames.has(f)).map((f) => `packs/${f}`)
+}
+
+/** 写し1つが、カタログの値（SHA-256・大きさ）と合っているか。合っていなければ理由 */
+function copyProblem(file, want) {
+  if (!fs.existsSync(file) || !fs.statSync(file).isFile()) return 'missing'
+  const bytes = fs.readFileSync(file)
+  if (bytes.length !== want.size) return `size ${bytes.length} != catalog ${want.size}`
+  const got = sha256(bytes)
+  return got === want.sha256 ? null : `SHA-256 ${got} != catalog ${want.sha256}`
+}
+
+/** 出力の先に、道具が作っていない物・パックのファイルが無いか（消さない）。`allowedPacks` は、この出力の先が写しの先でもあるときの `packs/<名前>` */
+function strangers(outDir, imgNames, allowedPacks = new Set()) {
   const found = []
   const storeDir = path.join(outDir, 'store')
   if (fs.existsSync(storeDir)) for (const f of fs.readdirSync(storeDir)) if (!imgNames.has(f)) found.push(`store/${f}`)
@@ -260,7 +287,7 @@ function strangers(outDir, imgNames) {
       if (e.name === '.git' || e.name === 'node_modules') continue
       const r = rel ? `${rel}/${e.name}` : e.name
       if (e.isDirectory()) walk(path.join(dir, e.name), r, depth + 1)
-      else if (/\.(otopack|otouipack)$/i.test(e.name)) found.push(r)
+      else if (/\.(otopack|otouipack)$/i.test(e.name) && !allowedPacks.has(r)) found.push(r)
     }
   }
   walk(outDir, '', 0)
@@ -289,13 +316,29 @@ function main() {
   if (/\b(amount|currency|JPY|USD)\b/.test(catalogText)) throw new Error('the catalog would carry a price')
 
   const imgNames = new Set(plans.map((p) => p.imgName))
+  // 写す物は、カタログの files[] に載る物だけ（＝無料の物）。名前は Releases の URL の末尾と同じ。有料の id の物が混ざれば止まる
+  const copies = !o.filesOut
+    ? []
+    : plans.map((p) => {
+        const f = p.item.files[0]
+        if (p.item.files.length !== 1 || !f.url.endsWith(`/${p.packName}`)) throw new Error(`${p.item.id}: the file to copy is not the one in the catalog`)
+        if (p.item.price.kind !== 'free' || paidIds.has(p.item.id) || [...paidIds].some((id) => p.packName.startsWith(`${id}-`))) throw new Error(`${p.packName}: a paid pack would be copied`)
+        return { name: p.packName, src: p.packFile, dest: path.join(o.filesOut, 'packs', p.packName), want: { sha256: f.sha256, size: f.size } }
+      })
+  const packNames = new Set(copies.map((c) => c.name))
+  const allowedPacks = new Set(copies.map((c) => `packs/${c.name}`))
   const problems = []
   for (const outDir of o.out) {
     if (!fs.existsSync(outDir)) {
       if (o.check) problems.push(`${outDir}: not found`)
       continue
     }
-    for (const s of strangers(outDir, imgNames)) problems.push(`${path.join(outDir, s)}: not made by this tool (not removed; check by hand)`)
+    const allowed = o.filesOut && outDir === o.filesOut ? allowedPacks : new Set()
+    for (const s of strangers(outDir, imgNames, allowed)) problems.push(`${path.join(outDir, s)}: not made by this tool (not removed; check by hand)`)
+  }
+  if (o.filesOut) {
+    if (!fs.existsSync(o.filesOut) && o.check) problems.push(`${o.filesOut}: not found`)
+    for (const s of packStrangers(o.filesOut, packNames)) problems.push(`${path.join(o.filesOut, s)}: not a free pack of the catalog (not removed; check by hand)`)
   }
   if (problems.length && !o.check) throw new Error(`stopped:\n  ${problems.join('\n  ')}`)
 
@@ -314,11 +357,18 @@ function main() {
         if (!fs.existsSync(f) || !fs.readFileSync(f).equals(p.imgBytes)) problems.push(`${f}: missing or not the shrunk vault image`)
       }
     }
+    for (const c of copies) {
+      const why = copyProblem(c.dest, c.want)
+      if (why) problems.push(`${c.dest}: ${why}`)
+    }
     if (problems.length) {
       console.error(`[check] ${problems.length} problem(s):\n  ${problems.join('\n  ')}`)
       process.exit(1)
     }
-    console.log(`[check] ok: ${items.length} item(s) (${items.map((it) => it.id).join(', ')}) in ${o.out.length} output(s)`)
+    console.log(
+      `[check] ok: ${items.length} item(s) (${items.map((it) => it.id).join(', ')}) in ${o.out.length} output(s)` +
+        (o.filesOut ? `; ${copies.length} free pack file(s) in ${path.join(o.filesOut, 'packs')}` : ''),
+    )
     return
   }
 
@@ -327,6 +377,15 @@ function main() {
     for (const p of plans) fs.writeFileSync(path.join(outDir, 'store', p.imgName), p.imgBytes)
     fs.writeFileSync(path.join(outDir, 'catalog.json'), catalogText, 'utf8')
     console.log(`${outDir}: catalog.json (${items.length} item(s)) and store/ (${plans.length} image(s))`)
+  }
+  if (o.filesOut) {
+    fs.mkdirSync(path.join(o.filesOut, 'packs'), { recursive: true })
+    for (const c of copies) {
+      fs.copyFileSync(c.src, c.dest)
+      const why = copyProblem(c.dest, c.want)
+      if (why) throw new Error(`${c.dest}: the copy does not match the catalog (${why})`)
+    }
+    console.log(`${path.join(o.filesOut, 'packs')}: ${copies.length} free pack file(s) (${copies.map((c) => c.name).join(', ')})`)
   }
   for (const p of plans) console.log(`  ${p.item.id}: image ${p.imgSize}, published_at ${p.item.published_at}`)
   console.log(`\nupload these files to the OtoHUD release "${o.tag}" (developer's click; names must stay as they are):`)
