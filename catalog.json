@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-01T20:05:10Z",
+  "updated_at": "2026-12-02T12:21:36Z",
   "items": [
     {
       "id": "com.otohud.holographic_neon",
@@ -28,7 +28,7 @@
       "id": "com.otohud.snappy_tactile",
       "kind": "sound_pack",
       "min_app_version": "0.1.0",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "name": "瞬発タクタイル",
       "summary": "乾いて歯切れのよい、手応えのクリック音",
       "thumbnail": "https://store.animtools.dev/otohud/store/com.otohud.snappy_tactile-catalog.png",
@@ -38,9 +38,9 @@
       "files": [
         {
           "type": "otopack",
-          "url": "https://github.com/animtools/OtoHUD/releases/download/v0.1.0/com.otohud.snappy_tactile-1.0.0.otopack",
-          "sha256": "49870790a560f694be87877425027a41e65b88c10679d60cd2b2c1d5df8dc65a",
-          "size": 2566605
+          "url": "https://github.com/animtools/OtoHUD/releases/download/v0.1.0/com.otohud.snappy_tactile-1.0.1.otopack",
+          "sha256": "d06365f1b8fcec25e761592b8edfbe48e004250c1a47fc44e55c9532b6548099",
+          "size": 2505875
         }
       ],
       "purchase_url": null,
